@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-customer:
+    name: web-customer (build & lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/web-customer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web-customer/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  mobile-owner:
+    name: mobile-owner (typecheck)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/mobile-owner
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/mobile-owner/package-lock.json
+
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  backend:
+    name: backend (dotnet build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet restore src/backend/Kantin.Web.csproj
+      - run: dotnet build src/backend/Kantin.Web.csproj --no-restore --configuration Release

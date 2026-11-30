@@ -1,0 +1,232 @@
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  min-height: 100svh;
+  background: var(--surface);
+}
+
+h1 {
+  font-size: 22px;
+  color: var(--text-h);
+  margin: 8px 0 4px;
+}
+
+h2 {
+  font-size: 18px;
+  color: var(--text-h);
+  margin: 20px 0 8px;
+}
+
+h3 {
+  font-size: 16px;
+  color: var(--text-h);
+  margin: 0 0 2px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.back {
+  display: inline-block;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card,
+.button,
+button {
+  font: inherit;
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-h);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card.disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  background: var(--bg);
+}
+
+.card.static {
+  cursor: default;
+}
+
+.button,
+button[type='submit'],
+.menu-item button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  text-align: center;
+}
+
+.button:disabled,
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.button.block,
+button.block {
+  width: 100%;
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+.button.sticky {
+  position: sticky;
+  bottom: 16px;
+  margin-top: 16px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 8px 0;
+  width: auto;
+}
+
+.menu-item,
+.cart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.menu-item {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.menu-item > div {
+  min-width: 0;
+}
+
+.menu-item button {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.badge {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qty button {
+  width: 36px;
+  padding: 4px 0;
+  text-align: center;
+}
+
+.field,
+.option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.field {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.field input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 12px 0;
+  padding: 8px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+legend {
+  font-weight: 600;
+  color: var(--text-h);
+  padding: 0 4px;
+}
+
+.summary {
+  margin: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summary div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.summary dd,
+.summary dt {
+  margin: 0;
+}
+
+.summary .total {
+  font-weight: 700;
+  color: var(--text-h);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.total-line {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
