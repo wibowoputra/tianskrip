@@ -1,1 +1,13 @@
 .mcp.json
+src/backend/bin/Debug/net10.0/
+e2e/node_modules/.package-lock.json
+e2e/node_modules/
+src/backend/obj/Debug/net10.0/
+src/backend/wwwroot/webfonts/fa-solid-900.ttf
+src/backend/wwwroot/
+src/backend/sitefiles/s1/
+src/backend/SharedThemes/yeti/wwwroot/webfonts/fa-solid-900.woff2
+src/backend/SharedThemes/
+src/backend/GlobalResources/
+src/backend/dp_keys/key-ce77bc89-f538-4e11-9b03-e3a300ec00f8.xml
+src/backend/app-scss/
