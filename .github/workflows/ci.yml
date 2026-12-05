@@ -99,12 +99,77 @@ jobs:
             ubuntu@"$SUMOPOD_HOST"
 
   # Deploy hanya lewat klik manual (workflow_dispatch + input deploy=true).
-  # Status: build di server sudah berjalan. Publish ke folder service dan
-  # restart kantin-web belum dikonfigurasi (menunggu persetujuan sudo).
+  # Deploy TIDAK build ulang: memindahkan hasil build (publish-new) ke publish
+  # dan restart kantin-web, lewat SSH command "deploy" di server.
+  # Dikunci dengan variable DEPLOY_ENABLED=true sampai dispatcher di server siap.
   deploy:
     name: deploy (src/backend -> SumoPod)
     needs: [build]
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+      DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+    steps:
+      - name: Guard deploy belum diaktifkan di server
+        run: |
+          if [ "$DEPLOY_ENABLED" != "true" ]; then
+            echo "::error::Deploy belum diaktifkan. Dispatcher server belum siap (set variable DEPLOY_ENABLED=true setelah siap)."
+            echo "- Deploy: DIKUNCI, tidak ada yang di-deploy" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy publish-new to publish and restart kantin-web
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST" deploy
+
+  # Health check lewat SSH: server mengecek 127.0.0.1:5000 (kantin-web langsung),
+  # bukan URL publik, karena port 80 dilayani nginx.
+  # 15 percobaan x 20 detik = 5 menit.
+  healthcheck:
+    name: healthcheck (kantin-web 127.0.0.1:5000)
+    needs: [deploy]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+    steps:
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Poll 127.0.0.1:5000 via SSH (maks 5 menit)
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST" health
+
+  # Rollback ke publish.prev jika health check gagal, lewat SSH command "rollback".
+  rollback:
+    name: rollback (ke publish sebelumnya)
+    needs: [deploy, healthcheck]
+    if: always() && needs.healthcheck.result == 'failure' && inputs.deploy
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -119,23 +184,10 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: Build backend on server
-        id: build
+      - name: Rollback ke publish.prev
         run: |
           ssh -i ~/.ssh/id_ed25519 \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
-            ubuntu@"$SUMOPOD_HOST" | tee build.log
-
-      - name: Deploy status
-        if: always()
-        run: |
-          {
-            echo "## deploy src/backend -> SumoPod"
-            echo "- Trigger: manual oleh ${GITHUB_ACTOR}"
-            echo "- Build di server: ${{ steps.build.outcome }}"
-            echo "- Commit: $(grep -o 'commit=[0-9a-f]*' build.log | head -1 | cut -d= -f2 || echo '-')"
-            echo "- Publish ke folder service: BELUM DIKONFIGURASI"
-            echo "- Restart kantin-web: BELUM DIKONFIGURASI"
-          } >> "$GITHUB_STEP_SUMMARY"
+            ubuntu@"$SUMOPOD_HOST" rollback
