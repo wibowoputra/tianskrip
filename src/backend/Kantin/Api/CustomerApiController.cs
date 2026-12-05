@@ -46,15 +46,15 @@ namespace Kantin.Web.Kantin.Api
             var meja = await _orders.ResolveQrAsync(kode, ct);
             var lokasi = await _db.Lokasi.AsNoTracking().FirstAsync(l => l.Id == meja.LokasiId, ct);
             var tenants = await _db.Tenant.AsNoTracking()
-                .Where(t => t.LokasiId == meja.LokasiId && t.Status == TenantStatus.Aktif)
-                .Select(t => new { t.Id, t.NamaTenant })
+                .Where(t => t.LokasiId == meja.LokasiId && t.DeletedAt == null)
+                .Select(t => new { t.Id, t.NamaTenant, t.Status })
                 .ToListAsync(ct);
 
             return new
             {
                 lokasi = new { lokasi.Id, nama_lokasi = lokasi.NamaLokasi },
                 meja = new { meja.Id, nomor_meja = meja.NomorMeja },
-                tenants = tenants.Select(t => new { id = t.Id, nama_tenant = t.NamaTenant }),
+                tenants = tenants.Select(t => new { id = t.Id, nama_tenant = t.NamaTenant, status = t.Status }),
             };
         });
 

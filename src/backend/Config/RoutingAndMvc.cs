@@ -1,11 +1,74 @@
-﻿using cloudscribe.Web.Localization;
+﻿using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using cloudscribe.Web.Localization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Microsoft.AspNetCore.Builder
 {
+    public class UtcDateTimeModelBinder : IModelBinder
+    {
+        public Task BindModelAsync(ModelBindingContext bindingContext)
+        {
+            var valueResult = bindingContext.ValueProvider.GetValue(bindingContext.ModelName);
+            if (valueResult == ValueProviderResult.None)
+            {
+                return Task.CompletedTask;
+            }
+
+            bindingContext.ModelState.SetModelValue(bindingContext.ModelName, valueResult);
+            var rawValue = valueResult.FirstValue;
+            var isNullable = Nullable.GetUnderlyingType(bindingContext.ModelType) != null;
+
+            if (string.IsNullOrWhiteSpace(rawValue))
+            {
+                if (isNullable)
+                {
+                    bindingContext.Result = ModelBindingResult.Success(null);
+                }
+                else
+                {
+                    bindingContext.ModelState.TryAddModelError(bindingContext.ModelName, "Nilai tanggal wajib diisi.");
+                    bindingContext.Result = ModelBindingResult.Failed();
+                }
+                return Task.CompletedTask;
+            }
+
+            if (!DateTime.TryParse(rawValue, valueResult.Culture, DateTimeStyles.None, out var parsed))
+            {
+                bindingContext.ModelState.TryAddModelError(bindingContext.ModelName, "Format tanggal tidak valid.");
+                bindingContext.Result = ModelBindingResult.Failed();
+                return Task.CompletedTask;
+            }
+
+            if (parsed.Kind != DateTimeKind.Utc)
+            {
+                parsed = DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
+            }
+
+            bindingContext.Result = ModelBindingResult.Success(parsed);
+            return Task.CompletedTask;
+        }
+    }
+
+    public class UtcDateTimeModelBinderProvider : IModelBinderProvider
+    {
+        public IModelBinder GetBinder(ModelBinderProviderContext context)
+        {
+            if (context.Metadata.IsComplexType)
+            {
+                return null;
+            }
+
+            var type = Nullable.GetUnderlyingType(context.Metadata.ModelType) ?? context.Metadata.ModelType;
+            return type == typeof(DateTime) ? new UtcDateTimeModelBinder() : null;
+        }
+    }
+
     public static class RoutingAndMvc
     {
 
@@ -306,6 +369,7 @@ namespace Microsoft.AspNetCore.Builder
                 // workaround for 
                 //https://github.com/cloudscribe/cloudscribe.SimpleContent/issues/466
                 options.EnableEndpointRouting = false;
+                options.ModelBinderProviders.Insert(0, new UtcDateTimeModelBinderProvider());
                 if (sslIsAvailable)
                 {
                     options.Filters.Add(new RequireHttpsAttribute());

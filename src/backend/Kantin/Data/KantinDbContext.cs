@@ -15,6 +15,8 @@ namespace Kantin.Web.Kantin.Data
         public DbSet<DetailPesanan> DetailPesanan => Set<DetailPesanan>();
         public DbSet<Pembayaran> Pembayaran => Set<Pembayaran>();
         public DbSet<Penjual> Penjual => Set<Penjual>();
+        public DbSet<PemilikLokasi> PemilikLokasi => Set<PemilikLokasi>();
+        public DbSet<Kunjungan> Kunjungan => Set<Kunjungan>();
 
         protected override void OnModelCreating(ModelBuilder b)
         {
@@ -23,6 +25,7 @@ namespace Kantin.Web.Kantin.Data
                 e.ToTable("lokasi");
                 e.Property(x => x.NamaLokasi).HasMaxLength(100).IsRequired();
                 e.Property(x => x.Alamat).HasMaxLength(255);
+                e.Property(x => x.IsUtama).HasDefaultValue(false);
             });
 
             b.Entity<Tenant>(e =>
@@ -30,6 +33,10 @@ namespace Kantin.Web.Kantin.Data
                 e.ToTable("tenant");
                 e.Property(x => x.NamaTenant).HasMaxLength(100).IsRequired();
                 e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+                e.Property(x => x.Kategori).HasMaxLength(50).IsRequired();
+                e.Property(x => x.NamaPemilik).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Telepon).HasMaxLength(20).IsRequired();
+                e.Property(x => x.DeletedAt);
                 e.HasOne<Lokasi>().WithMany().HasForeignKey(x => x.LokasiId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => x.LokasiId);
             });
@@ -40,6 +47,9 @@ namespace Kantin.Web.Kantin.Data
                 e.Property(x => x.NomorMeja).HasMaxLength(10).IsRequired();
                 e.Property(x => x.KodeQr).HasMaxLength(20).IsRequired();
                 e.HasIndex(x => x.KodeQr).IsUnique();
+                e.Property(x => x.Kapasitas).HasDefaultValue(4);
+                e.Property(x => x.Aktif).HasDefaultValue(true);
+                e.Property(x => x.DeletedAt);
                 e.HasIndex(x => new { x.LokasiId, x.NomorMeja }).IsUnique();
                 e.HasOne<Lokasi>().WithMany().HasForeignKey(x => x.LokasiId).OnDelete(DeleteBehavior.Restrict);
             });
@@ -85,6 +95,20 @@ namespace Kantin.Web.Kantin.Data
                 e.Property(x => x.PasswordHash).HasMaxLength(255).IsRequired();
                 e.HasIndex(x => x.TenantId).IsUnique();
                 e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<PemilikLokasi>(e =>
+            {
+                e.ToTable("pemilik_lokasi");
+                e.HasIndex(x => new { x.PemilikUserGuid, x.LokasiId }).IsUnique();
+                e.HasOne<Lokasi>().WithMany().HasForeignKey(x => x.LokasiId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<Kunjungan>(e =>
+            {
+                e.ToTable("kunjungan");
+                e.HasIndex(x => new { x.LokasiId, x.Tanggal }).IsUnique();
+                e.HasOne<Lokasi>().WithMany().HasForeignKey(x => x.LokasiId).OnDelete(DeleteBehavior.Restrict);
             });
 
             b.Entity<Pembayaran>(e =>

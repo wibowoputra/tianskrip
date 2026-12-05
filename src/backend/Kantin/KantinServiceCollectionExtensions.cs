@@ -31,6 +31,7 @@ namespace Kantin.Web.Kantin
 
             services.AddSingleton<SumopodWebhookVerifier>();
             services.AddScoped<OrderService>();
+            services.AddScoped<CloudscribeOwnerAuth>();
             services.AddScoped<SellerAuthService>();
 
             var jwtSecret = config["Kantin:JwtSecret"];

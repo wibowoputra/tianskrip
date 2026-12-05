@@ -161,7 +161,10 @@ namespace Kantin.Web
                 using var scope = serviceProvider.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<KantinDbContext>();
                 KantinSeeder.SeedAsync(db).GetAwaiter().GetResult();
-            }
+                KantinSeeder.SeedPenjualAsync(db).GetAwaiter().GetResult();
+                KantinSeeder.SeedPemilikLokasiAsync(db).GetAwaiter().GetResult();
+                KantinSeeder.SeedKunjunganAsync(db).GetAwaiter().GetResult();
+                KantinSeeder.SeedMejaTambahanAsync(db).GetAwaiter().GetResult();            }
 
 
 #pragma warning disable MVC1005 // Cannot use UseMvc with Endpoint Routing.
