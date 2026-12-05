@@ -18,6 +18,13 @@ namespace Kantin.Web.Kantin.Api
         [JsonPropertyName("password")] public string Password { get; set; } = "";
     }
 
+    public class OwnerLoginRequest
+    {
+        [JsonPropertyName("site")] public string Site { get; set; } = "";
+        [JsonPropertyName("username")] public string Username { get; set; } = "";
+        [JsonPropertyName("password")] public string Password { get; set; } = "";
+    }
+
     public class UpdateStatusRequest
     {
         [JsonPropertyName("status")] public string Status { get; set; } = "";
@@ -53,17 +60,33 @@ namespace Kantin.Web.Kantin.Api
 
         private readonly KantinDbContext _db;
         private readonly SellerAuthService _auth;
+        private readonly CloudscribeOwnerAuth _owners;
 
-        public SellerApiController(KantinDbContext db, SellerAuthService auth)
+        public SellerApiController(KantinDbContext db, SellerAuthService auth, CloudscribeOwnerAuth owners)
         {
             _db = db;
             _auth = auth;
+            _owners = owners;
         }
 
         [HttpPost("auth/login")]
         public Task<IActionResult> Login([FromBody] LoginRequest body) => Run(async ct =>
         {
             var token = await _auth.LoginAsync(body.Username, body.Password, ct);
+            return new { access_token = token, token_type = "Bearer", expires_in = 8 * 3600 };
+        });
+
+        [HttpGet("owner/sites")]
+        public Task<IActionResult> ListOwnerSites() => Run(async ct =>
+        {
+            var sites = await _owners.ListSitesAsync(ct);
+            return sites.Select(s => new { folder = s.Folder, name = s.Name });
+        });
+
+        [HttpPost("owner/auth/login")]
+        public Task<IActionResult> LoginOwner([FromBody] OwnerLoginRequest body) => Run(async ct =>
+        {
+            var token = await _auth.LoginPemilikAsync(body.Site, body.Username, body.Password, ct);
             return new { access_token = token, token_type = "Bearer", expires_in = 8 * 3600 };
         });
 

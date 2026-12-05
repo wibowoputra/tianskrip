@@ -21,11 +21,13 @@ namespace Kantin.Web.Kantin.Services
         private static readonly PasswordHasher<Penjual> Hasher = new();
 
         private readonly KantinDbContext _db;
+        private readonly CloudscribeOwnerAuth _owners;
         private readonly SymmetricSecurityKey _key;
 
-        public SellerAuthService(KantinDbContext db, IConfiguration config)
+        public SellerAuthService(KantinDbContext db, CloudscribeOwnerAuth owners, IConfiguration config)
         {
             _db = db;
+            _owners = owners;
             _key = SigningKey(config);
         }
 
@@ -37,6 +39,25 @@ namespace Kantin.Web.Kantin.Services
         }
 
         public static string HashPassword(string password) => Hasher.HashPassword(new Penjual(), password);
+
+        public async Task<string> LoginPemilikAsync(string site, string username, string password, CancellationToken ct)
+        {
+            var pemilik = await _owners.VerifyAsync(site, username, password, ct)
+                ?? throw new KantinException(401, "Username atau password salah");
+
+            var token = new JwtSecurityToken(
+                issuer: Issuer,
+                audience: Audience,
+                claims: new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, pemilik.UserId.ToString()),
+                    new Claim(ClaimTypes.Role, "pemilik"),
+                },
+                expires: DateTime.UtcNow.AddHours(8),
+                signingCredentials: new SigningCredentials(_key, SecurityAlgorithms.HmacSha256));
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
 
         public async Task<string> LoginAsync(string username, string password, CancellationToken ct)
         {

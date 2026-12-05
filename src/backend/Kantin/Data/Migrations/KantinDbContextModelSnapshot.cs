@@ -62,6 +62,35 @@ namespace Kantin.Web.Kantin.Data.Migrations
                     b.ToTable("detail_pesanan", (string)null);
                 });
 
+            modelBuilder.Entity("Kantin.Web.Kantin.Domain.Kunjungan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("JumlahPengunjung")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("LokasiId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Tanggal")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LokasiId", "Tanggal")
+                        .IsUnique();
+
+                    b.ToTable("kunjungan", (string)null);
+                });
+
             modelBuilder.Entity("Kantin.Web.Kantin.Domain.Lokasi", b =>
                 {
                     b.Property<Guid>("Id")
@@ -74,6 +103,11 @@ namespace Kantin.Web.Kantin.Data.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsUtama")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("NamaLokasi")
                         .IsRequired()
@@ -94,8 +128,21 @@ namespace Kantin.Web.Kantin.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Aktif")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kapasitas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(4);
 
                     b.Property<string>("KodeQr")
                         .IsRequired()
@@ -219,6 +266,34 @@ namespace Kantin.Web.Kantin.Data.Migrations
                     b.ToTable("pembayaran", (string)null);
                 });
 
+            modelBuilder.Entity("Kantin.Web.Kantin.Domain.PemilikLokasi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LokasiId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PemilikUserGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LokasiId");
+
+                    b.HasIndex("PemilikUserGuid", "LokasiId")
+                        .IsUnique();
+
+                    b.ToTable("pemilik_lokasi", (string)null);
+                });
+
             modelBuilder.Entity("Kantin.Web.Kantin.Domain.Penjual", b =>
                 {
                     b.Property<Guid>("Id")
@@ -323,8 +398,21 @@ namespace Kantin.Web.Kantin.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kategori")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<Guid>("LokasiId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("NamaPemilik")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("NamaTenant")
                         .IsRequired()
@@ -332,6 +420,11 @@ namespace Kantin.Web.Kantin.Data.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Telepon")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -361,6 +454,15 @@ namespace Kantin.Web.Kantin.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Kantin.Web.Kantin.Domain.Kunjungan", b =>
+                {
+                    b.HasOne("Kantin.Web.Kantin.Domain.Lokasi", null)
+                        .WithMany()
+                        .HasForeignKey("LokasiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Kantin.Web.Kantin.Domain.Meja", b =>
                 {
                     b.HasOne("Kantin.Web.Kantin.Domain.Lokasi", null)
@@ -385,6 +487,15 @@ namespace Kantin.Web.Kantin.Data.Migrations
                         .WithOne("Pembayaran")
                         .HasForeignKey("Kantin.Web.Kantin.Domain.Pembayaran", "PesananId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kantin.Web.Kantin.Domain.PemilikLokasi", b =>
+                {
+                    b.HasOne("Kantin.Web.Kantin.Domain.Lokasi", null)
+                        .WithMany()
+                        .HasForeignKey("LokasiId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

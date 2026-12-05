@@ -59,7 +59,7 @@ namespace Kantin.Web.Kantin.Services
             var meja = await ResolveQrAsync(kodeQr, ct);
 
             var tenant = await _db.Tenant.AsNoTracking()
-                .FirstOrDefaultAsync(t => t.Id == tenantId && t.LokasiId == meja.LokasiId, ct)
+                .FirstOrDefaultAsync(t => t.Id == tenantId && t.LokasiId == meja.LokasiId && t.DeletedAt == null, ct)
                 ?? throw new KantinException(404, "Tenant tidak ditemukan di lokasi ini");
             if (tenant.Status != TenantStatus.Aktif)
             {
