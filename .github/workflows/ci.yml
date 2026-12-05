@@ -65,3 +65,28 @@ jobs:
 
       - run: dotnet restore src/backend/Kantin.Web.csproj
       - run: dotnet build src/backend/Kantin.Web.csproj --no-restore --configuration Release
+
+  backend-server-build:
+    name: backend (build on SumoPod server)
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feature/')
+    runs-on: ubuntu-latest
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+    steps:
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Key ini dibatasi command= di server: hanya menjalankan build-backend.sh.
+      - name: Trigger build on server
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST"
