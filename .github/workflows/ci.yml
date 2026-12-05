@@ -71,8 +71,9 @@ jobs:
       - run: dotnet restore src/backend/Kantin.Web.csproj
       - run: dotnet build src/backend/Kantin.Web.csproj --no-restore --configuration Release
 
-  backend-server-build:
-    name: backend (build on SumoPod server)
+  # Build backend di server SumoPod lewat key terbatas (command= di server).
+  build:
+    name: build (backend di SumoPod)
     if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feature/')
     runs-on: ubuntu-latest
     env:
@@ -101,6 +102,7 @@ jobs:
   # restart kantin-web belum dikonfigurasi (menunggu persetujuan sudo).
   deploy:
     name: deploy (src/backend -> SumoPod)
+    needs: [build]
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
     runs-on: ubuntu-latest
     environment: production
