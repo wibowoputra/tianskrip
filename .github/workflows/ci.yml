@@ -4,6 +4,11 @@ on:
   pull_request:
     branches: [develop]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Jalankan job deploy backend ke server SumoPod (manual)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -66,8 +71,9 @@ jobs:
       - run: dotnet restore src/backend/Kantin.Web.csproj
       - run: dotnet build src/backend/Kantin.Web.csproj --no-restore --configuration Release
 
-  backend-server-build:
-    name: backend (build on SumoPod server)
+  # Build backend di server SumoPod lewat key terbatas (command= di server).
+  build:
+    name: build (backend di SumoPod)
     if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feature/')
     runs-on: ubuntu-latest
     env:
@@ -90,3 +96,45 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             ubuntu@"$SUMOPOD_HOST"
+
+  # Deploy hanya lewat klik manual (workflow_dispatch + input deploy=true).
+  # Status: build di server sudah berjalan. Publish ke folder service dan
+  # restart kantin-web belum dikonfigurasi (menunggu persetujuan sudo).
+  deploy:
+    name: deploy (src/backend -> SumoPod)
+    needs: [build]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+    steps:
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Build backend on server
+        id: build
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST" | tee build.log
+
+      - name: Deploy status
+        if: always()
+        run: |
+          {
+            echo "## deploy src/backend -> SumoPod"
+            echo "- Trigger: manual oleh ${GITHUB_ACTOR}"
+            echo "- Build di server: ${{ steps.build.outcome }}"
+            echo "- Commit: $(grep -o 'commit=[0-9a-f]*' build.log | head -1 | cut -d= -f2 || echo '-')"
+            echo "- Publish ke folder service: BELUM DIKONFIGURASI"
+            echo "- Restart kantin-web: BELUM DIKONFIGURASI"
+          } >> "$GITHUB_STEP_SUMMARY"
