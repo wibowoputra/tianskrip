@@ -191,3 +191,119 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             ubuntu@"$SUMOPOD_HOST" rollback
+
+  # Build web-customer di server SumoPod, pola sama dengan job build backend.
+  # Asumsi: dispatcher server punya command "build-web".
+  build-web:
+    name: build (web-customer di SumoPod)
+    needs: [web-customer]
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feature/')
+    runs-on: ubuntu-latest
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+    steps:
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Trigger web build on server
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST" build-web
+
+  # Deploy web-customer hanya lewat klik manual (workflow_dispatch + deploy=true).
+  # Asumsi: dispatcher server punya command "deploy-web" yang memindahkan hasil build
+  # ke folder publish web dan me-reload web server. Dikunci DEPLOY_ENABLED seperti backend.
+  deploy-web:
+    name: deploy (src/web-customer -> SumoPod)
+    needs: [build-web]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+      DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+    steps:
+      - name: Guard deploy belum diaktifkan di server
+        run: |
+          if [ "$DEPLOY_ENABLED" != "true" ]; then
+            echo "::error::Deploy belum diaktifkan. Set variable DEPLOY_ENABLED=true setelah dispatcher server siap."
+            echo "- Deploy web-customer: DIKUNCI, tidak ada yang di-deploy" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy web-customer
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST" deploy-web
+
+  # Cek web-customer lewat URL publik server (IP:8081, belum ada domain).
+  # Memastikan respons 200 dan memuat root React (id="root") dari build baru.
+  # 15 percobaan x 20 detik = 5 menit.
+  healthcheck-web:
+    name: healthcheck (web-customer http://43.128.118.96:8081)
+    needs: [deploy-web]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Poll web-customer URL (maks 5 menit)
+        run: |
+          for i in $(seq 1 15); do
+            body=$(curl -fsS --max-time 10 http://43.128.118.96:8081/ || true)
+            if printf '%s' "$body" | grep -q 'id="root"'; then
+              echo "web-customer sehat (percobaan $i)"
+              exit 0
+            fi
+            echo "belum sehat, percobaan $i/15"
+            sleep 20
+          done
+          echo "::error::web-customer tidak sehat setelah 5 menit"
+          exit 1
+
+  # Kembalikan folder web-customer ke versi sebelumnya (dist.prev) jika healthcheck gagal.
+  # Asumsi: dispatcher server punya command "rollback-web".
+  rollback-web:
+    name: rollback (web-customer ke versi sebelumnya)
+    needs: [deploy-web, healthcheck-web]
+    if: always() && needs.healthcheck-web.result == 'failure' && inputs.deploy
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUMOPOD_HOST: ${{ secrets.SUMOPOD_HOST }}
+      SUMOPOD_SSH_KEY: ${{ secrets.SUMOPOD_SSH_KEY }}
+      SUMOPOD_KNOWN_HOSTS: ${{ secrets.SUMOPOD_KNOWN_HOSTS }}
+    steps:
+      - name: Prepare SSH key and pinned host key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SUMOPOD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SUMOPOD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Rollback web-customer ke dist.prev
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@"$SUMOPOD_HOST" rollback-web
