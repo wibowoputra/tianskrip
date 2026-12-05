@@ -74,6 +74,7 @@ jobs:
   # Build backend di server SumoPod lewat key terbatas (command= di server).
   build:
     name: build (backend di SumoPod)
+    needs: [backend]
     if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feature/')
     runs-on: ubuntu-latest
     env:
