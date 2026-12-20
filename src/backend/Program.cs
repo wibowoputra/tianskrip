@@ -64,6 +64,13 @@ namespace Kantin.Web
             await CoreEFStartup.InitializeDatabaseAsync(scopedServices);
             await SimpleContentEFStartup.InitializeDatabaseAsync(scopedServices);
             await DynamicPolicyEFCore.InitializeDatabaseAsync(scopedServices);
+
+            var hostEnv = scopedServices.GetRequiredService<IWebHostEnvironment>();
+            if (hostEnv.IsEnvironment("Staging"))
+            {
+                var kantinDb = scopedServices.GetRequiredService<Kantin.Data.KantinDbContext>();
+                await Kantin.Data.InitialDataSeeder.SeedAsync(kantinDb);
+            }
         }
 
         private static void ConfigureLogging(

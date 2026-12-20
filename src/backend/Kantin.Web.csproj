@@ -29,6 +29,10 @@
 
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Kantin\Data\Seed\initial-data.sql" LogicalName="Kantin.Web.Kantin.Data.Seed.initial-data.sql" />
+  </ItemGroup>
+
   <ItemGroup Label="Package References">
 
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.5" />
