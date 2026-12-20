@@ -11,3 +11,4 @@ src/backend/app-scss/
 src/backend/node_modules/
 src/backend/obj/Release/net10.0/
 src/backend/bin/Release/
+artifacts/
